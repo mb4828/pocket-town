@@ -70,6 +70,9 @@ a {
 a + a {
   --accent: #087564;
 }
+a:nth-child(3) {
+  --accent: #823593;
+}
 a:hover,
 a:focus-visible {
   transform: translateY(-6px);
@@ -114,7 +117,7 @@ a:hover span {
   nav {
     flex-direction: column;
     gap: 2vh;
-    width: min(88vw, 41svh);
+    width: min(88vw, 29svh);
   }
   h1 {
     font-size: min(14vw, 9svh);

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#fff9e9" />
+    <title>Pocket Plex</title>
+    <link rel="icon" href="/popcorn.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+  </head>
+  <body>
+    <header>
+      <a
+        class="home"
+        href="../../"
+        aria-label="Back to Pocket Town"
+        title="Pocket Town"
+        ><img src="/town.svg" alt=""
+      /></a>
+      <h1><img src="/popcorn.svg" alt="" />Pocket <span>Plex</span></h1>
+      <div id="stats"></div>
+      <button id="sound"></button>
+      <button id="help" aria-label="How to play">?</button>
+    </header>
+    <main aria-label="Cinema lobby">
+      <section id="screens" aria-label="Theaters"></section>
+      <section id="foyer" aria-label="Ticket counter">
+        <div class="rope" aria-hidden="true"></div>
+        <img id="customer" alt="" />
+        <div id="request" aria-live="polite"></div>
+        <div id="counter"></div>
+        <button id="machine">
+          <span class="canopy">POPCORN</span>
+          <span class="glass"><span id="corn"></span></span>
+          <span id="stock"></span>
+          <span id="action"></span>
+        </button>
+      </section>
+    </main>
+    <dialog>
+      <h2>How to play</h2>
+      <p>
+        Tap a ticket to admit the guest to the matching movie. If they ask for
+        popcorn, tap the machine to pop a batch, then tap it again to serve.
+        Each batch fills four bags.
+      </p>
+      <p>
+        When three seats are filled, tap the theater to start the movie. After
+        the credits roll, tap Clean. The doors reopen three seconds later.
+      </p>
+      <p>
+        Earn 10 points per ticket, 5 per bag of popcorn and 25 for each theater
+        you clean.
+      </p>
+      <form method="dialog"><button>Back to work</button></form>
+    </dialog>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

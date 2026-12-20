@@ -9,7 +9,12 @@ export default defineConfig(({ mode }) => ({
   base: mode === 'pages' ? `/${repo}/` : '/',
   build: {
     rolldownOptions: {
-      input: ['index.html', 'games/mart/index.html', 'games/eats/index.html'],
+      input: [
+        'index.html',
+        'games/mart/index.html',
+        'games/eats/index.html',
+        'games/plex/index.html',
+      ],
     },
   },
   plugins: [

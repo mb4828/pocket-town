@@ -1,15 +1,25 @@
-export const names = [
-  'Rice',
+export const bases = ['Rice', 'Lettuce']
+export const meats = ['Chicken', 'Steak']
+export const toppings = [
   'Beans',
-  'Chicken',
-  'Steak',
-  'Lettuce',
   'Corn',
   'Salsa',
   'Cheese',
   'Guac',
-  'Onion',
+  'Sour cream',
 ]
+export const names = [...bases, ...meats, ...toppings]
+
+// Crop the middle of a generous scoop to the entire inside of the rim.
+function drawBase(ctx, image) {
+  if (!image.naturalWidth) return
+  ctx.save()
+  ctx.beginPath()
+  ctx.ellipse(75, 25.5, 54, 17, 0, 0, Math.PI * 2)
+  ctx.clip()
+  ctx.drawImage(image, -9, -5, 168, 56)
+  ctx.restore()
+}
 
 // Overlap the rows slightly, painting from the back of the bowl forward.
 function drawFood(ctx, items, sprites) {
@@ -60,7 +70,13 @@ export function fillBowl(canvas, items, sprites) {
   band(25, 58, 20, '#fff6d8')
   band(25, 54, 17, '#b97b5a')
   band(27, 53, 15, '#f1cd94')
-  drawFood(ctx, items, sprites)
+  const base = items.find((name) => bases.includes(name))
+  if (base) drawBase(ctx, sprites.get(base))
+  drawFood(
+    ctx,
+    items.filter((name) => name !== base),
+    sprites,
+  )
   canvas.setAttribute(
     'aria-label',
     items.length ? 'Bowl with ' + items.join(', ') : 'Empty bowl',

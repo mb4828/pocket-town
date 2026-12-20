@@ -33,9 +33,13 @@ const save = (key, val) => {
 }
 let muted = read('quiet'),
   audio
-function beep(freq = 980, duration = 0.09, delay = 0) {
+export function soundContext() {
   if (muted || !window.AudioContext) return
   audio ||= new AudioContext()
+  return audio
+}
+function beep(freq = 980, duration = 0.09, delay = 0) {
+  if (!soundContext()) return
   const t = audio.currentTime + delay,
     o = audio.createOscillator(),
     g = audio.createGain()

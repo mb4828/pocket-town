@@ -41,7 +41,7 @@ function tree(draw, x, y) {
   }
 }
 
-function storefront(canvas, eats) {
+function storefront(canvas, eats, plex) {
   const d = brush(canvas)
   const red = eats ? '#179a85' : '#ee5043',
     dark = eats ? '#166459' : '#b43242',
@@ -92,6 +92,30 @@ function storefront(canvas, eats) {
       d(x - 1, 81, 34, 4)
       d(x + 1, 82, 30, 2, cream)
     }
+  }
+  if (plex) {
+    // Lit marquee, velvet doors and movie posters.
+    for (const x of [28, 94]) {
+      d(x, 51, 32, 36)
+      d(x + 2, 53, 28, 32, '#ffbd49')
+      d(x + 4, 55, 24, 28, x === 28 ? '#44378a' : '#147c84')
+      d(x + 9, 61, 13, 13, x === 28 ? '#ef799f' : '#fca53c')
+      d(x + 6, 67, 20, 3, cream)
+      d(x + 7, 78, 18, 2, cream)
+    }
+    d(65, 54, 26, 37, '#b72c51')
+    d(77, 54, 2, 37)
+    for (const x of [73,81]) d(x, 70, 2, 10, cream)
+    d(17, 17, 13, 12, '#723883')
+    d(126, 17, 13, 12, '#723883')
+    d(15, 33, 126, 21)
+    d(17, 35, 122, 16, '#813583')
+    d(18, 41, 120, 4, '#ea668d')
+    for (let x = 20; x < 138; x += 7)
+      for (const y of [36, 46]) d(x, y, 4, 4, '#ffed8a')
+    d(57, 96, 42, 3, '#bc3255')
+    d(53, 99, 50, 3, '#e65762')
+    return
   }
   for (let i = 0; i < 5; i++) d(20 - i, 34 + i * 3, 116 + 2 * i, 4)
   d(16, 48, 124, 7)
@@ -148,7 +172,7 @@ function storefront(canvas, eats) {
 }
 document
   .querySelectorAll('nav canvas')
-  .forEach((canvas, i) => storefront(canvas, i === 1))
+  .forEach((canvas, i) => storefront(canvas, i === 1, i === 2))
 
 function landscape() {
   const scene = document.querySelector('#scene')

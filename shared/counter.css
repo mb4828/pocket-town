@@ -1,0 +1,152 @@
+@import './game.css';
+
+:root {
+  --ink: #322a3c;
+  --line: 3px solid var(--ink);
+  --cream: #fffbea;
+  --teal: #087465;
+  --pixel: 'Pixelify Sans', monospace;
+  font:
+    900 18px Nunito,
+    sans-serif;
+  color: var(--ink);
+  background: #fff3d7 radial-gradient(#eddbb7 1px, transparent 1.4px) 0 0/18px
+    18px;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2 {
+  margin: 0;
+}
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+header,
+#stats,
+b,
+button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  --control-gap: 10px;
+  gap: var(--control-gap);
+  padding: 14px calc((100% - var(--game-width)) / 2);
+  background: var(--cream);
+  border-bottom: var(--line);
+}
+.home {
+  margin-right: calc(var(--town-gap) - var(--control-gap));
+}
+.home img {
+  display: block;
+  width: 40px;
+}
+h1 img {
+  width: 1.18em;
+  margin-right: 0.2em;
+  vertical-align: middle;
+}
+h1 {
+  white-space: nowrap;
+  margin-right: auto;
+  font: 700 44px/1 var(--pixel);
+  letter-spacing: -2px;
+}
+h1 span {
+  color: var(--teal);
+}
+#stats {
+  gap: 1.6em;
+  margin-right: 1em;
+}
+b {
+  gap: 5px;
+}
+b svg {
+  fill: #ffc942;
+}
+button {
+  font: inherit;
+  color: inherit;
+  justify-content: center;
+  border: var(--line);
+  border-radius: 11px;
+  background: var(--cream);
+  box-shadow: 0 3px var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  min-height: 44px;
+}
+button[hidden] {
+  display: none;
+}
+button:enabled:hover {
+  filter: brightness(1.06);
+}
+button:enabled:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+button:disabled {
+  cursor: default;
+}
+header button {
+  width: 44px;
+  font: 700 28px var(--pixel);
+}
+main {
+  margin: clamp(14px, 4vh, 44px) auto;
+  width: var(--play-width);
+  padding-bottom: 18px;
+}
+dialog {
+  border: var(--line);
+  border-radius: 18px;
+  box-shadow: 0 5px var(--ink);
+  width: min(420px, 94%);
+  color: inherit;
+  background: var(--cream);
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #35263888;
+}
+@media (max-width: 760px) {
+  /* Mart's mobile header is capped at 600px with 5px padding on each side. */
+  .home {
+    --town-gap: calc((min(96vw, 600px) - 10px) * 0.016);
+  }
+}
+@media (max-width: 850px) {
+  header {
+    flex-wrap: wrap;
+    padding: 6px 3%;
+    --control-gap: 6px;
+  }
+  h1 {
+    font-size: clamp(24px, 7.7vw, 31px);
+  }
+  .home img {
+    width: 31px;
+  }
+  header button {
+    width: 36px;
+    min-height: 36px;
+    font-size: 24px;
+  }
+  #stats {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+    margin: 3px 0 0;
+    font-size: 15px;
+    gap: 4px;
+  }
+}

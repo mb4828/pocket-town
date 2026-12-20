@@ -7,12 +7,12 @@ for (const width of [320, 390, 1024]) {
     await page.goto('/')
     const enter = () => page.getByRole('link', { name: /Pocket Eats/ }).click()
     await enter()
+    await expect(page.locator('.pan')).toHaveCount(10)
     const pans = await page
       .locator('.pan')
       .evaluateAll((elements) =>
         elements.map((el) => el.getBoundingClientRect().toJSON()),
       )
-    expect(pans).toHaveLength(10)
     expect(
       pans.every(
         (pan) =>
@@ -28,11 +28,13 @@ for (const width of [320, 390, 1024]) {
     await page.locator('#help').click()
     await ingredient('Back to work').click()
     const initial = await ticket.allTextContents()
-    const wrong = initial.includes('Beans') ? 'Rice' : 'Beans'
+    const wrong = initial[0] === 'Rice' ? 'Lettuce' : 'Rice'
     await ingredient(wrong).click()
     await serve.click()
-    await expect(page.locator('#message')).toContainText('Remove ' + wrong)
-    await page.locator('#clear').click()
+    await expect(page.locator('#message')).toContainText(
+      'Use Reset and leave out ' + wrong,
+    )
+    await ingredient('Reset').click()
     await expect(serve).toBeDisabled()
     await ingredient(initial[0]).click()
     await page.locator('.home').click()
@@ -40,10 +42,15 @@ for (const width of [320, 390, 1024]) {
     await expect(ticket).toHaveText(initial)
     await expect(ingredient(initial[0])).toHaveAttribute('aria-pressed', 'true')
     await ingredient(initial[0]).click()
-    await expect(serve).toBeDisabled()
+    await expect(ingredient(initial[0])).toHaveAttribute('aria-pressed', 'true')
+    await expect(serve).toBeEnabled()
     for (let i = 0; i < 5; i++) {
+      await expect(ticket).toHaveCount(3 + Math.floor(i / 2))
       const order = await ticket.allTextContents()
-      expect(order.length).toBe(3 + Math.floor(i / 2))
+      expect(
+        order.filter((item) => ['Rice', 'Lettuce'].includes(item)),
+      ).toEqual([order[0]])
+      expect(order).not.toContain('Onion')
       const meat = order[1]
       await ingredient(meat).click()
       for (const name of order.filter((name) => name !== meat))
@@ -73,7 +80,7 @@ for (const width of [320, 390, 1024]) {
   })
 }
 
-test('Grill portions survive reload, serving and clearing a bowl', async ({
+test('Grill portions survive reload, serving and resetting a bowl', async ({
   page,
 }) => {
   await page.clock.install()
@@ -109,7 +116,7 @@ test('Grill portions survive reload, serving and clearing a bowl', async ({
   await expect(grill(1)).toHaveText('Add')
   await expect(grill(3)).toHaveText('Flip')
   await tray('Rice').click()
-  await tray('Clear').click()
+  await tray('Reset').click()
   await expect(page.locator('.discard:visible')).toHaveCount(3)
   await page.locator('.discard').nth(3).click()
   await expect(grill(3)).toHaveAccessibleName('Empty grill 4')
@@ -170,3 +177,173 @@ for (const touch of [false, true]) {
     },
   )
 }
+
+test('Ingredients and the base stay in the bowl until Reset', async ({
+  page,
+}) => {
+  await page.goto('/games/eats/')
+  const tray = (name) => page.getByRole('button', { name, exact: true })
+  await expect(tray('Onion')).toHaveCount(0)
+  await tray('Beans').click()
+  await tray('Sour cream').click()
+  await expect(tray('Serve')).toBeDisabled()
+  await tray('Rice').click()
+  await expect(tray('Serve')).toBeEnabled()
+  await tray('Beans').click()
+  await tray('Rice').click()
+  await tray('Lettuce').click()
+  await expect(page.locator('#bowl')).toHaveAccessibleName(
+    'Bowl with Rice, Beans, Sour cream',
+  )
+  await tray('Reset').click()
+  await expect(page.locator('#bowl')).toHaveAccessibleName('Empty bowl')
+  await expect(tray('Serve')).toBeDisabled()
+  await tray('Lettuce').click()
+  await expect(page.locator('#bowl')).toHaveAccessibleName('Bowl with Lettuce')
+})
+
+test('Old orders upgrade and customers enter from left and leave to right', async ({
+  page,
+}) => {
+  await page.goto('/games/eats/')
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('eats-v1'))
+    delete save.menuVersion
+    save.request = save.bowl = ['Beans', 'Chicken', 'Lettuce', 'Onion']
+    localStorage.setItem('eats-v1', JSON.stringify(save))
+  })
+  await page.addInitScript(() => {
+    window.moves = []
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      if (this.id === 'customer') window.moves.push(frames)
+      return animate.call(this, frames, options)
+    }
+  })
+  await page.reload()
+  await expect(page.locator('.order-item')).toHaveText([
+    'Lettuce',
+    'Chicken',
+    'Beans',
+    'Sour cream',
+  ])
+  await page.locator('#serve').click()
+  await page.locator('#serve').click()
+  await expect(page.locator('#stats')).toContainText('Order 2')
+  const moves = await page.evaluate(() => window.moves)
+  expect(moves).toHaveLength(3)
+  expect(moves[0][0].transform).toMatch(/translateX\(-/)
+  expect(moves[1][1].transform).toMatch(/translateX\([1-9]/)
+  expect(moves[2][0].transform).toMatch(/translateX\(-/)
+})
+
+test('Grills share a noise source and respect mute and side timers', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.addInitScript(() => {
+    window.sounds = []
+    for (const [type, name] of [
+      [AudioBufferSourceNode, 'noise'],
+      [OscillatorNode, 'tone'],
+    ]) {
+      for (const action of ['start', 'stop']) {
+        const method = type.prototype[action]
+        type.prototype[action] = function (...args) {
+          window.sounds.push(name + ' ' + action)
+          return method.apply(this, args)
+        }
+      }
+    }
+  })
+  await page.goto('/games/eats/')
+  const sounds = () => page.evaluate(() => window.sounds)
+  await page.getByRole('button', { name: 'Chicken' }).click()
+  await page.getByRole('button', { name: 'Steak' }).click()
+  expect(await sounds()).toEqual(['noise start'])
+  await page.locator('#sound').click()
+  expect(await sounds()).toEqual(['noise start', 'noise stop'])
+  await page.locator('#sound').click()
+  expect((await sounds()).at(-1)).toBe('noise start')
+  await page.clock.fastForward(2000)
+  expect((await sounds()).at(-1)).toBe('noise stop')
+  await page.locator('.grate').first().click()
+  await page.clock.fastForward(2000)
+  expect((await sounds()).slice(-2)).toEqual(['noise start', 'noise stop'])
+})
+
+for (const reducedMotion of ['reduce', 'no-preference']) {
+  test(
+    'Restaurant changes shifts with motion set to ' + reducedMotion,
+    async ({ page }) => {
+      await page.emulateMedia({ reducedMotion })
+      await page.goto('/games/eats/')
+      await page.locator('#ingredients button').first().waitFor()
+      await page.evaluate(() => {
+        const save = JSON.parse(localStorage.getItem('eats-v1'))
+        Object.assign(save, { index: 4, served: true, bowl: save.request })
+        localStorage.setItem('eats-v1', JSON.stringify(save))
+      })
+      await page.reload()
+      const night = page.locator('#nightfall')
+      const next = page.locator('#serve')
+      await expect(next).toHaveText('Next shift')
+      await expect(night).toBeHidden()
+      if (reducedMotion === 'reduce') {
+        expect(
+          await next.evaluate((button) => {
+            button.click()
+            return document
+              .querySelector('#stats')
+              .textContent.includes('Shift 2')
+          }),
+        ).toBe(true)
+      } else {
+        await next.click()
+        await expect(night).toBeVisible()
+        await expect(next).toBeDisabled()
+        await expect(page.locator('#customer')).toBeHidden()
+        await expect(night).toHaveCSS('opacity', '1')
+      }
+      await expect(page.locator('#stats')).toContainText('Shift 2')
+      await expect(night).toBeHidden()
+      await expect(page.locator('#customer')).toBeVisible()
+      await expect(page.locator('#ticket')).toBeVisible()
+    },
+  )
+}
+
+test('Desktop play areas match Pocket Mart on tall and short screens', async ({
+  page,
+}) => {
+  for (const [width, height, expected] of [
+    [1440, 900, 1240],
+    [1440, 800, 1140],
+    [1100, 800, 1034],
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const game of ['mart', 'eats']) {
+      await page.goto('/games/' + game + '/')
+      await page.locator('main button').first().waitFor()
+      const rect = await page.locator('main').boundingBox()
+      expect(rect.width).toBeCloseTo(expected, 1)
+      expect(rect.x).toBeCloseTo((width - expected) / 2, 1)
+    }
+  }
+})
+
+test('Town button spacing matches across games', async ({ page }) => {
+  for (const width of [320, 390, 740, 851, 900, 901, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    const gaps = []
+    for (const game of ['mart', 'eats']) {
+      await page.goto('/games/' + game + '/')
+      await page.locator('main button').first().waitFor()
+      gaps.push(await page.evaluate(() =>
+        document.querySelector('h1').getBoundingClientRect().left -
+        document.querySelector('.home').getBoundingClientRect().right
+      ))
+    }
+    expect(gaps[1]).toBeCloseTo(gaps[0], 1)
+  }
+})

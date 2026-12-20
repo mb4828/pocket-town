@@ -1,3 +1,4 @@
+import { changeShift } from '../../shared/shift.js'
 import { icon, read, save, beep } from '../../shared/app.js'
 import {
   ArrowRight,
@@ -323,34 +324,14 @@ async function advanceCustomer() {
   }
 
   if (s.index === 4) {
-    await startNextShift(animate)
+    await changeShift(animate, () => {
+      s = order(s.shift + 1)
+      render()
+      $('#live').textContent = `Shift ${s.shift} started.`
+    })
   } else {
     s = order(s.shift, s.index + 1, s.score, s.sales, s.perfect)
     render()
-  }
-}
-async function startNextShift(showNight) {
-  const nightfall = $('#nightfall')
-  if (showNight) {
-    nightfall.hidden = false
-    const dusk = nightfall.animate(
-      [{ opacity: 0 }, { opacity: 1, offset: 0.55 }, { opacity: 1 }],
-      { duration: 680, fill: 'forwards' },
-    )
-    await dusk.finished
-    dusk.cancel()
-  }
-
-  s = order(s.shift + 1)
-  render()
-  $('#live').textContent = `Shift ${s.shift} started.`
-
-  if (showNight) {
-    await nightfall.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 420,
-      easing: 'ease-out',
-    }).finished
-    nightfall.hidden = true
   }
 }
 function action(a, source) {

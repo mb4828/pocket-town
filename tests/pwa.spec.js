@@ -63,11 +63,23 @@ test('The GitHub Pages app resumes play offline', async ({
     await reopened.getByRole('button', { name: 'Rice' }).tap()
     await expect(reopened.locator('#serve')).toBeEnabled()
     await reopened.locator('#customer').evaluate((image) => image.decode())
-    const trays = reopened.locator('#ingredients img')
+    const trays = reopened.locator('#ingredients .pan')
     await expect(trays).toHaveCount(10)
-    await trays.evaluateAll((images) =>
-      Promise.all(images.map((image) => image.decode())),
+    await trays.evaluateAll((pans) =>
+      Promise.all(
+        pans.map((pan) => {
+          const fill = getComputedStyle(pan, '::before').backgroundImage
+          const image = new Image()
+          image.src = fill.slice(5, -2)
+          return image.decode()
+        }),
+      ),
     )
+    await reopened.locator('.home').click()
+    await reopened.getByRole('link', { name: /Pocket Plex/ }).click()
+    await expect(reopened.locator('.door')).toHaveCount(4)
+    await reopened.locator('#ticket').tap()
+    await expect(reopened.locator('#ticket')).toBeDisabled()
     await reopened.locator('.home').click()
     await reopened.getByRole('link', { name: /Pocket Mart/ }).click()
     await expect(reopened.locator('.paper')).toContainText('$0.85')

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Pocket Town",
   "short_name": "Pocket Town",
-  "description": "Play neighborhood minigames at Pocket Mart and Pocket Eats.",
+  "description": "Play neighborhood minigames at Pocket Mart, Pocket Eats and Pocket Plex.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

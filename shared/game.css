@@ -1,0 +1,17 @@
+:root {
+  --town-gap: 3%;
+  --game-width: min(94%, 1240px);
+  --play-width: var(--game-width);
+}
+
+@media (min-width: 1001px) and (max-height: 820px) {
+  :root {
+    --play-width: min(94%, 1140px);
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --town-gap: 1.6%;
+  }
+}

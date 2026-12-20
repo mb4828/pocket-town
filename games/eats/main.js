@@ -1,39 +1,53 @@
+import { changeShift } from '../../shared/shift.js'
 import { icon, read, save, beep } from '../../shared/app.js'
 import { ArrowRight, Check, Star } from 'lucide'
-import { names, fillBowl } from './food.js'
+import { bases, meats, toppings, names, fillBowl } from './food.js'
 import { draggableFood } from './drag.js'
+import { sizzle } from './sizzle.js'
 import './style.css'
 
 const $ = (s) => document.querySelector(s)
 const key = 'eats-v1'
 const shiftLength = 5
-const meats = ['Chicken', 'Steak']
 const sideMs = 1800
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
 function order(shift = 1, index = 0, score = 0, perfect = 0) {
-  const toppings = names.slice(4)
-  const request = [pick(['Rice', 'Beans']), pick(meats)]
+  const choices = [...toppings]
+  const request = [pick(bases), pick(meats)]
   const count = Math.min(6, 3 + Math.floor(index / 2) + shift - 1)
   while (request.length < count) {
-    const topping = pick(toppings)
+    const topping = pick(choices)
     request.push(topping)
-    toppings.splice(toppings.indexOf(topping), 1)
+    choices.splice(choices.indexOf(topping), 1)
   }
   return {
+    menuVersion: 2,
     shift,
     index,
     score,
     perfect,
     request,
     bowl: [],
-
     misses: 0,
     served: false,
   }
 }
 
 let state = read(key) || order()
+// Old tickets used beans as a base and lettuce as a topping. Translate both
+// the ticket and the player's selections so a matching bowl stays correct.
+if (!state.menuVersion) {
+  const replacements = {
+    Beans: 'Lettuce',
+    Lettuce: 'Beans',
+    Onion: 'Sour cream',
+  }
+  for (const list of ['request', 'bowl']) {
+    state[list] = state[list].map((name) => replacements[name] ?? name)
+  }
+  state.menuVersion = 2
+}
 // Keep a single-grill save playable after upgrading.
 state.grills ??= [state.grill ?? null, null, null, null]
 delete state.grill
@@ -44,18 +58,19 @@ const drawBowl = () => fillBowl($('#bowl'), state.bowl, sprites)
 for (const name of names) {
   const button = document.createElement('button')
   button.setAttribute('aria-label', name)
+  const file = name.toLowerCase().replace(' ', '-') + '.webp'
+  const art = import.meta.env.BASE_URL + 'art/eats/'
   const image = new Image()
   image.alt = ''
   image.draggable = false
   image.onload = () => {
     if (state.bowl.includes(name)) drawBowl()
   }
-  image.src = `${import.meta.env.BASE_URL}art/eats/${name.toLowerCase()}.webp`
+  image.src = art + file
   sprites.set(name, image)
   const pan = document.createElement('span')
   pan.className = 'pan'
-  pan.style.setProperty('--food', `url("${image.src}")`)
-  pan.append(image)
+  pan.style.setProperty('--food', `url("${art}bins/${file}")`)
   const label = document.createElement('span')
   label.className = 'bin-label'
   label.textContent = name
@@ -71,12 +86,7 @@ for (const name of names) {
     return { image, targets }
   })
   button.onclick = () => {
-    const i = state.bowl.indexOf(name)
-    if (i >= 0) {
-      state.bowl.splice(i, 1)
-      beep(300)
-      render()
-    } else if (isMeat) startGrill(state.grills.indexOf(null), name)
+    if (isMeat) startGrill(state.grills.indexOf(null), name)
     else addToBowl(name)
   }
   $('#ingredients').append(button)
@@ -85,8 +95,13 @@ for (const name of names) {
 
 function addToBowl(name) {
   if (state.served || state.bowl.includes(name)) return
-  state.bowl.push(name)
-  beep(420 + state.bowl.length * 65)
+  if (bases.includes(name)) {
+    if (state.bowl.some((item) => bases.includes(item))) {
+      return render('Use Reset to change the base.')
+    }
+    state.bowl.unshift(name)
+  } else state.bowl.push(name)
+  if (!meats.includes(name)) beep(420 + state.bowl.length * 65)
   render()
   $('#bowl').classList.add('pop')
 }
@@ -95,7 +110,6 @@ function startGrill(i, name) {
   if (state.served || state.grills[i]) return
   if (i < 0) return render('Grill full. Use × to free a spot.')
   state.grills[i] = { name, side: 1, readyAt: Date.now() + sideMs }
-  beep(220)
   render()
 }
 
@@ -105,7 +119,6 @@ function cook(i) {
   if (portion.side === 1) {
     portion.side = 2
     portion.readyAt = Date.now() + sideMs
-    beep(330)
     render()
   } else if (!state.served && !state.bowl.includes(portion.name)) {
     state.grills[i] = null
@@ -129,7 +142,6 @@ const slots = state.grills.map((_, i) => {
   action.onclick = () => cook(i)
   discard.onclick = () => {
     state.grills[i] = null
-    beep(250)
     render()
   }
   draggableFood(action, () => {
@@ -179,8 +191,18 @@ function renderGrills() {
     const status = cooking ? 'Cooking side ' + side : label.textContent
     action.setAttribute('aria-label', `${status} · ${name} · Grill ${i + 1}`)
   })
+  syncSizzle()
   updateMeters()
 }
+function syncSizzle() {
+  sizzle(
+    !document.hidden &&
+      state.grills.some((portion) => portion?.readyAt > Date.now()),
+  )
+}
+$('#sound').addEventListener('click', syncSizzle)
+document.addEventListener('visibilitychange', renderGrills)
+window.addEventListener('pointerdown', syncSizzle, { once: true })
 function updateMeters() {
   let delay = Infinity
   slots.forEach(({ progress }, i) => {
@@ -190,7 +212,6 @@ function updateMeters() {
     delay = Math.min(delay, left)
   })
   if (delay <= 0) {
-    beep(850, 0.14)
     renderGrills()
   } else if (delay !== Infinity)
     grillTimer = setTimeout(updateMeters, Math.min(delay, 50))
@@ -202,8 +223,17 @@ function render(message = '') {
   const done = served && index === shiftLength - 1
   $('#stats').innerHTML =
     `Shift ${shift} <span>Order ${index + 1} / ${shiftLength}</span> <b>${icon(Star, 18)} ${score} pts</b>`
-  $('#customer').src =
-    `${import.meta.env.BASE_URL}art/residents/c${(((shift - 1) * shiftLength + index) % 10) + 1}.webp`
+  const customer = $('#customer')
+  const portrait = `${import.meta.env.BASE_URL}art/residents/c${(((shift - 1) * shiftLength + index) % 10) + 1}.webp`
+  if (customer.getAttribute('src') !== portrait) {
+    customer.src = portrait
+    if (!reducedMotion.matches) {
+      customer.animate(
+        [{ transform: 'translateX(-50vw)' }, { transform: 'none' }],
+        { duration: 560, easing: 'ease-in-out' },
+      )
+    }
+  }
   $('#ticket').innerHTML = served
     ? done
       ? `<strong>Shift complete!</strong>${score} points<br>${perfect} / 5 perfect bowls`
@@ -220,15 +250,16 @@ function render(message = '') {
     button.setAttribute('aria-pressed', bowl.includes(name))
     button.disabled = served
   }
-  $('#clear').hidden = served
-  $('#clear').disabled = !bowl.length
+  $('#reset').hidden = served
+  $('#reset').disabled = !bowl.length
   $('#serve').disabled =
-    !served &&
-    (!bowl.length ||
-      (!bowl.some((name) => meats.includes(name)) &&
-        state.grills.some(
-          (portion) => portion && request.includes(portion.name),
-        )))
+    leaving ||
+    (!served &&
+      (!bowl.some((name) => bases.includes(name)) ||
+        (!bowl.some((name) => meats.includes(name)) &&
+          state.grills.some(
+            (portion) => portion && request.includes(portion.name),
+          ))))
   $('#serve').innerHTML =
     (done ? 'Next shift' : served ? 'Next customer' : 'Serve') +
     icon(ArrowRight, 20)
@@ -241,23 +272,46 @@ function points() {
 }
 
 $('#bowl').onanimationend = () => $('#bowl').classList.remove('pop')
-$('#clear').onclick = () => {
+$('#reset').onclick = () => {
   state.bowl = []
   beep(250)
   render()
 }
 
-$('#serve').onclick = () => {
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+let leaving = false
+$('#serve').onclick = async () => {
+  if (leaving) return
   const { shift, index, score, perfect, request, bowl, served } = state
   if (served) {
+    const animate = !reducedMotion.matches
+    const customer = $('#customer')
+    if (animate) {
+      leaving = true
+      $('#serve').disabled = true
+      $('#ticket').style.visibility = 'hidden'
+      await customer.animate(
+        [
+          { transform: getComputedStyle(customer).transform },
+          { transform: `translateX(${$('.guest').clientWidth}px)` },
+        ],
+        { duration: 500, easing: 'ease-in-out' },
+      ).finished
+      customer.hidden = true
+    }
     const newShift = index === shiftLength - 1
-    const grills = newShift ? state.grills.map(() => null) : state.grills
-    state = newShift
-      ? order(shift + 1)
-      : order(shift, index + 1, score, perfect)
-    state.grills = grills
-    render()
-    buttons.get(names[0]).focus({ preventScroll: true })
+    await changeShift(newShift && animate, () => {
+      const grills = newShift ? state.grills.map(() => null) : state.grills
+      state = newShift
+        ? order(shift + 1)
+        : order(shift, index + 1, score, perfect)
+      state.grills = grills
+      customer.hidden = false
+      $('#ticket').style.visibility = ''
+      leaving = false
+      render()
+      buttons.get(names[0]).focus({ preventScroll: true })
+    })
     return
   }
   const missing = request.filter((name) => !bowl.includes(name))
@@ -266,12 +320,9 @@ $('#serve').onclick = () => {
     state.misses++
     beep(160, 0.22)
     render(
-      [
-        missing.length && 'Add ' + missing.join(', '),
-        extra.length && 'Remove ' + extra.join(', '),
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      extra.length
+        ? 'Use Reset and leave out ' + extra.join(', ') + '.'
+        : 'Add ' + missing.join(', '),
     )
     return
   }

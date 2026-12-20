@@ -2,12 +2,13 @@
 
 [Open Pocket Town](https://mb4828.github.io/pocket-mart/)
 
-Choose a storefront to start a five-customer shift. Use the house button to return to town. Each location saves its own progress on this device and shares the sound setting.
+Choose a storefront to start playing. Use the town icon to return to town. Each location saves its own progress on this device and shares the sound setting.
 
 - **Pocket Mart** — Tap or drag groceries and coupons onto the scanner. Take cards at the reader or count out exact change in US dollars.
-- **Pocket Eats** — Match the customer's burrito bowl. Tap or drag meat to one of four grills, flip it once, then tap or drag the cooked portion to the bowl. Cook ahead for later customers in the same shift. Tap or drag other ingredients to the bowl and tap a selected bin to remove it. Each bowl earns 100 points minus 20 per incorrect serve, with a minimum of 20. Orders grow from three to six ingredients over successive shifts.
+- **Pocket Eats** — Start with rice or lettuce, then layer the requested meat and toppings over the base. Tap or drag meat to one of four grills, flip it once, then tap or drag the cooked portion to the bowl. Cook ahead for later customers in the same shift. Tap or drag other ingredients to the bowl. Use Reset to start the bowl over without disturbing the grills. Each bowl earns 100 points minus 20 per incorrect serve, with a minimum of 20. Orders grow from three to six ingredients over successive shifts.
+- **Pocket Plex** — Take tickets and serve requested popcorn from the machine. Each batch makes four portions. Tap a full theater to start its 12-second movie, then tap Clean to reopen it after three seconds. Each ticket earns 10 points, each bag of popcorn earns 5 and each cleanup earns 25.
 
-Open the site online once and let it finish loading to play both games offline. Use your browser’s install or Add to Home Screen option for a standalone app.
+Open the site online once and let it finish loading to play all three games offline. Use your browser’s install or Add to Home Screen option for a standalone app.
 
 ## Development
 
