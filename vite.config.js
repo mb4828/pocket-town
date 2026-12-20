@@ -3,7 +3,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { defineConfig } from 'vite'
 
-const repo = process.env.GITHUB_REPOSITORY?.split('/').pop() || 'pocket-mart'
+const repo = process.env.GITHUB_REPOSITORY?.split('/').pop() || 'pocket-town'
 
 export default defineConfig(({ mode }) => ({
   base: mode === 'pages' ? `/${repo}/` : '/',

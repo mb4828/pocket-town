@@ -1,6 +1,6 @@
 # Pocket Town
 
-[Open Pocket Town](https://mb4828.github.io/pocket-mart/)
+[Open Pocket Town](https://mb4828.github.io/pocket-town/)
 
 Choose a storefront to start playing. Use the town icon to return to town. Each location saves its own progress on this device and shares the sound setting.
 
@@ -20,4 +20,4 @@ To add a location, link its directory from town, add its HTML entry to `vite.con
 
 ## GitHub Pages
 
-Pushes to `main` deploy one site through GitHub Actions. The Pages build uses the GitHub repository name for its base path. Locally, `npm run build:pages` defaults to `/pocket-mart/`. Preview it with `npx vite preview --mode pages`.
+Pushes to `main` deploy one site through GitHub Actions. The Pages build uses the GitHub repository name for its base path. Locally, `npm run build:pages` defaults to `/pocket-town/`. Preview it with `npx vite preview --mode pages`.

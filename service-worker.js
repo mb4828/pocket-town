@@ -1,6 +1,6 @@
 const scope = new URL(self.registration.scope)
 // Keep the original namespace so upgrades remove old standalone Mart caches.
-const cachePrefix = `pocket-mart:${scope.href}:`
+const cachePrefix = `pocket-town:${scope.href}:`
 const cacheName = `${cachePrefix}${version}`
 const precache = new Set(assets.map((asset) => new URL(asset, scope).href))
 

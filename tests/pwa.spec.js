@@ -12,7 +12,7 @@ test('The GitHub Pages app resumes play offline', async ({
   context,
 }, testInfo) => {
   const config = {
-    base: '/pocket-mart/',
+    base: '/pocket-town/',
     build: { outDir: testInfo.outputPath('pages'), emptyOutDir: true },
     logLevel: 'silent',
   }
